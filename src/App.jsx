@@ -1,122 +1,467 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Search, ShoppingBag, UserRound, Menu, Heart, Truck,
+  ShieldCheck, Headphones, Star, X, Plus, Minus,
+  Trash2, ArrowRight, SlidersHorizontal, ChevronRight
+} from "lucide-react";
+import "./App.css";
+
+const imageSets = {
+  Fashion: [
+    "photo-1529139574466-a303027c1d8b",
+    "photo-1483985988355-763728e1935b",
+    "photo-1490481651871-ab68de25d43d",
+    "photo-1434389677669-e08b4cac3105"
+  ],
+  Electronics: [
+    "photo-1505740420928-5e560c06d30e",
+    "photo-1523275335684-37898b6baf30",
+    "photo-1511707171634-5f897ff02aa9",
+    "photo-1496181133206-80ce9b88a853"
+  ],
+  Beauty: [
+    "photo-1596462502278-27bfdc403348",
+    "photo-1608248543803-ba4f8c70ae0b",
+    "photo-1601049541289-9b1b7bbbfe19",
+    "photo-1611930022073-b7a4ba5fcccd"
+  ],
+  Home: [
+    "photo-1616486338812-3dadae4b4ace",
+    "photo-1600210492486-724fe5c67fb0",
+    "photo-1618221195710-dd6b41faaea6",
+    "photo-1600607687939-ce8a6c25118c"
+  ],
+  Footwear: [
+    "photo-1542291026-7eec264c27ff",
+    "photo-1543163521-1bf539c55dd2",
+    "photo-1495555961986-6d4c1ecb7be3",
+    "photo-1460353581641-37baddab0fa2"
+  ],
+  Accessories: [
+    "photo-1523170335258-f5ed11844a49",
+    "photo-1584917865442-de89df76afd3",
+    "photo-1576053139778-7e32f2ae3cfd",
+    "photo-1506629905607-d9c297d2c4a3"
+  ]
+};
+
+const photo = (id) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=85`;
+
+const rawProducts = [
+  ["Classic Sneakers", "Footwear", 899, 1499, 4.5],
+  ["Premium Sports Shoes", "Footwear", 1299, 2199, 4.4],
+  ["Women's Heels", "Footwear", 999, 1799, 4.2],
+  ["Casual Walking Shoes", "Footwear", 1099, 1899, 4.3],
+  ["Luxury Wrist Watch", "Accessories", 1499, 2999, 4.7],
+  ["Elegant Handbag", "Accessories", 1199, 2299, 4.5],
+  ["Classic Sunglasses", "Accessories", 599, 999, 4.1],
+  ["Premium Backpack", "Accessories", 999, 1699, 4.4],
+  ["Wireless Headphones", "Electronics", 1499, 2999, 4.6],
+  ["Smart Watch", "Electronics", 1999, 3499, 4.5],
+  ["Wireless Earbuds", "Electronics", 999, 1999, 4.3],
+  ["Laptop Backpack", "Electronics", 1299, 2199, 4.2],
+  ["Women's Fashion Dress", "Fashion", 899, 1599, 4.4],
+  ["Casual Denim Jacket", "Fashion", 1499, 2499, 4.5],
+  ["Premium T-Shirt", "Fashion", 499, 899, 4.2],
+  ["Stylish Winter Hoodie", "Fashion", 999, 1799, 4.6],
+  ["Beauty Care Kit", "Beauty", 699, 1199, 4.3],
+  ["Premium Face Serum", "Beauty", 499, 899, 4.1],
+  ["Modern Table Lamp", "Home", 799, 1399, 4.4],
+  ["Decorative Cushion Set", "Home", 599, 999, 4.2]
+];
+
+const products = rawProducts.map((p, i) => ({
+  id: i + 1,
+  name: p[0],
+  category: p[1],
+  price: p[2],
+  oldPrice: p[3],
+  rating: p[4],
+  reviews: 45 + i * 13,
+  description: `${p[0]} is designed for everyday comfort and style. Enjoy a modern look, carefully selected materials and excellent value. A great addition to your collection.`,
+  images: imageSets[p[1]].map(photo),
+  stock: 12 + i
+}));
+
+const categories = [
+  "All", "Fashion", "Electronics", "Beauty",
+  "Home", "Footwear", "Accessories"
+];
+
+const money = (amount) =>
+  "₹" + amount.toLocaleString("en-IN");
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
+  const [sort, setSort] = useState("featured");
+  const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [activeImage, setActiveImage] = useState(0);
+  const [showCart, setShowCart] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+
+  const filteredProducts = useMemo(() => {
+    let result = products.filter((p) =>
+      (category === "All" || p.category === category) &&
+      p.name.toLowerCase().includes(search.toLowerCase())
+    );
+
+    if (sort === "low") result.sort((a, b) => a.price - b.price);
+    if (sort === "high") result.sort((a, b) => b.price - a.price);
+    if (sort === "rating") result.sort((a, b) => b.rating - a.rating);
+
+    return result;
+  }, [search, category, sort]);
+
+  const addToCart = (product) => {
+    setCart((old) => {
+      const exists = old.find((item) => item.id === product.id);
+      if (exists) {
+        return old.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      }
+      return [...old, { ...product, quantity: 1 }];
+    });
+  };
+
+  const changeQuantity = (id, amount) => {
+    setCart((old) =>
+      old
+        .map((item) =>
+          item.id === id
+            ? { ...item, quantity: item.quantity + amount }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  const toggleWishlist = (id) => {
+    setWishlist((old) =>
+      old.includes(id) ? old.filter((x) => x !== id) : [...old, id]
+    );
+  };
+
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = cart.reduce(
+    (sum, item) => sum + item.price * item.quantity, 0
+  );
+
+  const openProduct = (product) => {
+    setSelected(product);
+    setActiveImage(0);
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <div className="app">
+      <div className="announcement">
+        ✨ Welcome to AnviShop — Discover something wonderful
+      </div>
+
+      <header className="header">
+        <button className="mobile-menu" onClick={() => setMobileMenu(!mobileMenu)}>
+          <Menu />
         </button>
-      </section>
 
-      <div className="ticks"></div>
+        <a className="logo" href="#">
+          anvi<span>shop.</span>
+        </a>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="search-box">
+          <Search size={19} />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search your favourite products..."
+          />
+          {search && <button onClick={() => setSearch("")}><X size={17} /></button>}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <div className="header-actions">
+          <button className="icon-action">
+            <UserRound />
+            <span>Account</span>
+          </button>
+          <button className="icon-action" onClick={() => setCategory("All")}>
+            <Heart />
+            <span>Wishlist ({wishlist.length})</span>
+          </button>
+          <button className="icon-action cart-action" onClick={() => setShowCart(true)}>
+            <ShoppingBag />
+            <span>Cart</span>
+            <b>{cartCount}</b>
+          </button>
+        </div>
+      </header>
+
+      <nav className={`categories ${mobileMenu ? "mobile-open" : ""}`}>
+        {categories.map((item) => (
+          <button
+            key={item}
+            className={category === item ? "active" : ""}
+            onClick={() => {
+              setCategory(item);
+              setMobileMenu(false);
+            }}
+          >
+            {item}
+          </button>
+        ))}
+      </nav>
+
+      <main>
+        <section className="hero">
+          <div className="hero-content">
+            <span className="hero-tag">THE NEW WAY TO SHOP</span>
+            <h1>Find Your<br /><span>Everyday Luxury.</span></h1>
+            <p>
+              Discover thoughtfully selected products,
+              beautiful designs and amazing everyday deals.
+            </p>
+            <button className="primary-btn" onClick={() => {
+              setCategory("All");
+              document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
+            }}>
+              Explore Collection <ArrowRight size={18} />
+            </button>
+            <div className="hero-note">A little more style. A lot more you.</div>
+          </div>
+          <div className="hero-visual">
+            <img src={photo("photo-1441986300917-64674bd600d8")} alt="AnviShop collection" />
+            <div className="floating-card">
+              <span>NEW COLLECTION</span>
+              <strong>Made for you ✨</strong>
+            </div>
+          </div>
+        </section>
+
+        <section className="benefits">
+          <div><Truck /><span><b>Reliable Delivery</b><small>Convenient shopping</small></span></div>
+          <div><ShieldCheck /><span><b>Secure Experience</b><small>Shop with confidence</small></span></div>
+          <div><Headphones /><span><b>Customer Support</b><small>Here to help</small></span></div>
+        </section>
+
+        <section className="products-section" id="products">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">CURATED FOR YOU</span>
+              <h2>Explore Our Collection</h2>
+              <p>Find something you'll love.</p>
+            </div>
+            <div className="sort-box">
+              <SlidersHorizontal size={17} />
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="featured">Featured</option>
+                <option value="low">Price: Low to High</option>
+                <option value="high">Price: High to Low</option>
+                <option value="rating">Top Rated</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="category-pills">
+            {categories.map((item) => (
+              <button
+                key={item}
+                className={category === item ? "selected" : ""}
+                onClick={() => setCategory(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+
+          <div className="result-count">
+            Showing {filteredProducts.length} products
+          </div>
+
+          <div className="product-grid">
+            <AnimatePresence mode="popLayout">
+              {filteredProducts.map((product) => (
+                <motion.article
+                  layout
+                  initial={{ opacity: 0, y: 25 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.3 }}
+                  className="product-card"
+                  key={product.id}
+                >
+                  <div className="product-image" onClick={() => openProduct(product)}>
+                    <img src={product.images[0]} alt={product.name} />
+                    <span className="discount">
+                      {Math.round((1 - product.price / product.oldPrice) * 100)}% OFF
+                    </span>
+                    <button
+                      className={`wishlist-btn ${wishlist.includes(product.id) ? "liked" : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleWishlist(product.id);
+                      }}
+                      aria-label="Add to wishlist"
+                    >
+                      <Heart size={18} fill={wishlist.includes(product.id) ? "currentColor" : "none"} />
+                    </button>
+                    <button className="quick-view" onClick={(e) => {
+                      e.stopPropagation();
+                      openProduct(product);
+                    }}>
+                      Quick View <ChevronRight size={15} />
+                    </button>
+                  </div>
+
+                  <div className="product-info">
+                    <span className="product-category">{product.category}</span>
+                    <h3 onClick={() => openProduct(product)}>{product.name}</h3>
+                    <div className="rating">
+                      <Star size={14} fill="currentColor" />
+                      <b>{product.rating}</b>
+                      <span>({product.reviews} reviews)</span>
+                    </div>
+                    <div className="price-row">
+                      <strong>{money(product.price)}</strong>
+                      <del>{money(product.oldPrice)}</del>
+                    </div>
+                    <button className="add-btn" onClick={() => addToCart(product)}>
+                      <ShoppingBag size={16} /> Add to Cart
+                    </button>
+                  </div>
+                </motion.article>
+              ))}
+            </AnimatePresence>
+          </div>
+
+          {filteredProducts.length === 0 && (
+            <div className="empty-state">
+              <Search size={35} />
+              <h3>No products found</h3>
+              <p>Try another search or category.</p>
+              <button onClick={() => {
+                setSearch("");
+                setCategory("All");
+              }}>Show all products</button>
+            </div>
+          )}
+        </section>
+      </main>
+
+      <footer className="footer">
+        <div className="footer-logo">anvi<span>shop.</span></div>
+        <p>Everyday finds. A little extra delight.</p>
+        <div>© 2026 AnviShop. All rights reserved.</div>
+      </footer>
+
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            className="modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelected(null)}
+          >
+            <motion.div
+              className="product-modal"
+              initial={{ opacity: 0, y: 35, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 25 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button className="close-btn" onClick={() => setSelected(null)}><X /></button>
+              <div className="modal-gallery">
+                <img src={selected.images[activeImage]} alt={selected.name} />
+                <div className="thumbnails">
+                  {selected.images.map((img, i) => (
+                    <button
+                      key={i}
+                      className={activeImage === i ? "thumb-active" : ""}
+                      onClick={() => setActiveImage(i)}
+                    >
+                      <img src={img} alt={`${selected.name} view ${i + 1}`} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="modal-info">
+                <span className="product-category">{selected.category}</span>
+                <h2>{selected.name}</h2>
+                <div className="rating">
+                  <Star size={16} fill="currentColor" />
+                  <b>{selected.rating}</b>
+                  <span>({selected.reviews} reviews)</span>
+                </div>
+                <div className="modal-price">
+                  <strong>{money(selected.price)}</strong>
+                  <del>{money(selected.oldPrice)}</del>
+                  <span>{Math.round((1 - selected.price / selected.oldPrice) * 100)}% OFF</span>
+                </div>
+                <p>{selected.description}</p>
+                <div className="stock">In stock — {selected.stock} available</div>
+                <button className="primary-btn modal-add" onClick={() => addToCart(selected)}>
+                  <ShoppingBag size={18} /> Add to Cart
+                </button>
+                <button className="modal-wishlist" onClick={() => toggleWishlist(selected.id)}>
+                  <Heart size={18} /> {wishlist.includes(selected.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showCart && (
+          <motion.div className="cart-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowCart(false)}>
+            <motion.div className="cart-drawer" initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }} onClick={(e) => e.stopPropagation()}>
+              <div className="cart-heading">
+                <h2>Your Shopping Bag ({cartCount})</h2>
+                <button onClick={() => setShowCart(false)}><X /></button>
+              </div>
+              {cart.length === 0 ? (
+                <div className="empty-state">
+                  <ShoppingBag size={40} />
+                  <h3>Your cart is empty</h3>
+                  <p>Discover something wonderful.</p>
+                </div>
+              ) : (
+                <>
+                  <div className="cart-items">
+                    {cart.map((item) => (
+                      <div className="cart-item" key={item.id}>
+                        <img src={item.images[0]} alt={item.name} />
+                        <div className="cart-item-info">
+                          <b>{item.name}</b>
+                          <strong>{money(item.price)}</strong>
+                          <div className="quantity">
+                            <button onClick={() => changeQuantity(item.id, -1)}><Minus size={14} /></button>
+                            <span>{item.quantity}</span>
+                            <button onClick={() => changeQuantity(item.id, 1)}><Plus size={14} /></button>
+                            <button className="remove-item" onClick={() => setCart((old) => old.filter((x) => x.id !== item.id))}><Trash2 size={15} /></button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="cart-total">
+                    <div><span>Subtotal</span><b>{money(cartTotal)}</b></div>
+                    <p>Delivery and taxes will be calculated at checkout.</p>
+                    <button className="primary-btn" onClick={() => alert("Checkout will be connected after backend and payment setup.")}>Continue to Checkout <ArrowRight size={17} /></button>
+                  </div>
+                </>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 }
 
-export default App
+export default App;
