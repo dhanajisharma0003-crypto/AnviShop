@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, ShoppingBag, UserRound, Menu, Heart, Truck,
@@ -97,15 +97,35 @@ function App() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("featured");
-  const [cart, setCart] = useState([]);
-  const [wishlist, setWishlist] = useState([]);
+  const [cart, setCart] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("anviCart")) || [];
+    } catch {
+      return [];
+    }
+  });
+  const [wishlist, setWishlist] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("anviWishlist")) || [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    localStorage.setItem("anviWishlist", JSON.stringify(wishlist));
+  }, [wishlist]);
+  useEffect(() => {
+    localStorage.setItem("anviCart", JSON.stringify(cart));
+  }, [cart]);
   const [selected, setSelected] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
   const [showCart, setShowCart] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [showWishlist, setShowWishlist] = useState(false);
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((p) =>
+      (!showWishlist || wishlist.includes(p.id)) &&
       (category === "All" || p.category === category) &&
       p.name.toLowerCase().includes(search.toLowerCase())
     );
@@ -115,7 +135,7 @@ function App() {
     if (sort === "rating") result.sort((a, b) => b.rating - a.rating);
 
     return result;
-  }, [search, category, sort]);
+  }, [search, category, sort, showWishlist, wishlist]);
 
   const addToCart = (product) => {
     setCart((old) => {
@@ -189,9 +209,15 @@ function App() {
             <UserRound />
             <span>Account</span>
           </button>
-          <button className="icon-action" onClick={() => setCategory("All")}>
+          <button
+            className="icon-action"
+            onClick={() => {
+              setShowWishlist(!showWishlist);
+              setCategory("All");
+            }}
+          >
             <Heart />
-            <span>Wishlist ({wishlist.length})</span>
+            <span>{showWishlist ? "All Products" : `Wishlist (${wishlist.length})`}</span>
           </button>
           <button className="icon-action cart-action" onClick={() => setShowCart(true)}>
             <ShoppingBag />
