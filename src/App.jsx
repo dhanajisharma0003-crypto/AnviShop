@@ -140,6 +140,14 @@ function App() {
   const [showCart, setShowCart] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showWishlist, setShowWishlist] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [showPassword, setShowPassword] = useState(false);
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authMessage, setAuthMessage] = useState("");
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((p) =>
@@ -196,6 +204,48 @@ function App() {
     setSelected(product);
     setActiveImage(0);
   };
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    setAuthMessage("");
+
+    try {
+      if (authMode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: authEmail.trim(),
+          password: authPassword,
+          options: {
+            data: {
+              full_name: fullName.trim(),
+            },
+          },
+        });
+
+        if (error) throw error;
+
+        setAuthMessage(
+          data.session
+            ? "Account created successfully!"
+            : "Account created! Please check your email."
+        );
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: authEmail.trim(),
+          password: authPassword,
+        });
+
+        if (error) throw error;
+
+        setShowAuth(false);
+        setAuthEmail("");
+        setAuthPassword("");
+      }
+    } catch (error) {
+      setAuthMessage(error.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
   return (
     <div className="app">
@@ -223,7 +273,10 @@ function App() {
         </div>
 
         <div className="header-actions">
-          <button className="icon-action">
+          <button
+            className="icon-action"
+            onClick={() => setShowAuth(true)}
+          >
             <UserRound />
             <span>Account</span>
           </button>
@@ -529,7 +582,198 @@ function App() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+      {showAuth && (
+        <motion.div
+          className="auth-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setShowAuth(false)}
+        >
+          <motion.div
+            className="auth-modal"
+            initial={{ opacity: 0, scale: 0.82, y: 45, rotateX: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }}
+            exit={{ opacity: 0, scale: 0.88, y: 25 }}
+            transition={{ type: "spring", stiffness: 260, damping: 24 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="auth-close"
+              onClick={() => setShowAuth(false)}
+            >
+              <X size={20} />
+            </button>
+
+            <div className="auth-visual">
+              <div className="auth-orb auth-orb-one" />
+              <div className="auth-orb auth-orb-two" />
+
+              <span className="auth-brand">
+                anvi<span>shop.</span>
+              </span>
+
+              <div className="auth-visual-content">
+                <span className="auth-eyebrow">A BETTER WAY TO SHOP</span>
+                <h2>
+                  Shopping<br />
+                  feels like <span>magic.</span>
+                </h2>
+                <p>
+                  Discover your favourites, enjoy exclusive experiences
+                  and make every moment special.
+                </p>
+                <div className="auth-trust">✦ YOUR STYLE. YOUR WORLD.</div>
+              </div>
+
+              <div className="auth-decoration">✦</div>
+            </div>
+
+            <div className="auth-form-area">
+              <div className="auth-tabs">
+                <button
+                  className={authMode === "login" ? "active" : ""}
+                  onClick={() => setAuthMode("login")}
+                >
+                  Login
+                </button>
+
+                <button
+                  className={authMode === "signup" ? "active" : ""}
+                  onClick={() => setAuthMode("signup")}
+                >
+                  Create Account
+                </button>
+              </div>
+
+              <motion.div
+                key={authMode}
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <span className="auth-welcome">
+                  {authMode === "login" ? "WELCOME BACK" : "JOIN ANVISHOP"}
+                </span>
+
+                <h2>
+                  {authMode === "login"
+                    ? "Hello again!"
+                    : "Create your account."}
+                </h2>
+
+                <p className="auth-subtitle">
+                  {authMode === "login"
+                    ? "Sign in to continue your shopping journey."
+                    : "A wonderful shopping experience starts here."}
+                </p>
+
+                <form onSubmit={handleAuthSubmit}>
+                  {authMode === "signup" && (
+                    <label className="auth-field">
+                      <span>Full Name</span>
+                      <input
+                        type="text"
+                        placeholder="Enter your full name"
+                        autoComplete="name"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        required
+                      />
+                    </label>
+                  )}
+
+                  <label className="auth-field">
+                    <span>Email Address</span>
+                    <input
+                      type="email"
+                      placeholder="you@example.com"
+                      autoComplete="email"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      required
+                    />
+                  </label>
+
+                  <label className="auth-field">
+                    <span>Password</span>
+                    <div className="auth-password">
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Enter your password"
+                        autoComplete={
+                          authMode === "login"
+                            ? "current-password"
+                            : "new-password"
+                        }
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                  </label>
+
+                  {authMode === "login" && (
+                    <div className="auth-forgot">
+                      Forgot password?
+                    </div>
+                  )}
+
+                  <button className="auth-submit" type="submit" disabled={authLoading}>
+                    {authLoading
+                      ? "Please wait..."
+                      : authMode === "login"
+                        ? "Sign In"
+                        : "Create Account"}
+                    <ArrowRight size={18} />
+                  </button>
+                </form>
+                {authMessage && (
+                  <p
+                    style={{
+                      color: authMessage.toLowerCase().includes("success") ||
+                        authMessage.toLowerCase().includes("created")
+                        ? "green"
+                        : "red",
+                      fontSize: "13px",
+                      marginTop: "12px",
+                    }}
+                  >
+                    {authMessage}
+                  </p>
+                )}
+                <div className="auth-switch">
+                  {authMode === "login"
+                    ? "New to AnviShop?"
+                    : "Already have an account?"}
+
+                  <button
+                    onClick={() =>
+                      setAuthMode(
+                        authMode === "login" ? "signup" : "login"
+                      )
+                    }
+                  >
+                    {authMode === "login" ? "Create Account" : "Login"}
+                  </button>
+                </div>
+
+                <div className="auth-secure">
+                  <ShieldCheck size={15} />
+                  Your shopping experience matters to us.
+                </div>
+              </motion.div>
+            </div>
+          </motion.div>
+        </motion.div >
+      )}
+    </div >
   );
 }
 
