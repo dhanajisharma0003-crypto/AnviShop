@@ -6,6 +6,7 @@ import {
   Trash2, ArrowRight, SlidersHorizontal, ChevronRight
 } from "lucide-react";
 import "./App.css";
+import { supabase } from "./supabase";
 
 const imageSets = {
   Fashion: [
@@ -43,57 +44,74 @@ const imageSets = {
     "photo-1584917865442-de89df76afd3",
     "photo-1576053139778-7e32f2ae3cfd",
     "photo-1506629905607-d9c297d2c4a3"
-  ]
+  ],
+  Grocery: [
+    "photo-1542838132-92c53300491e",
+    "photo-1543168256-418811576931",
+    "photo-1518843875459-f738682238a6",
+    "photo-1608686207856-001b95cf60ca"
+  ],
 };
 
 const photo = (id) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=85`;
 
-const rawProducts = [
-  ["Classic Sneakers", "Footwear", 899, 1499, 4.5],
-  ["Premium Sports Shoes", "Footwear", 1299, 2199, 4.4],
-  ["Women's Heels", "Footwear", 999, 1799, 4.2],
-  ["Casual Walking Shoes", "Footwear", 1099, 1899, 4.3],
-  ["Luxury Wrist Watch", "Accessories", 1499, 2999, 4.7],
-  ["Elegant Handbag", "Accessories", 1199, 2299, 4.5],
-  ["Classic Sunglasses", "Accessories", 599, 999, 4.1],
-  ["Premium Backpack", "Accessories", 999, 1699, 4.4],
-  ["Wireless Headphones", "Electronics", 1499, 2999, 4.6],
-  ["Smart Watch", "Electronics", 1999, 3499, 4.5],
-  ["Wireless Earbuds", "Electronics", 999, 1999, 4.3],
-  ["Laptop Backpack", "Electronics", 1299, 2199, 4.2],
-  ["Women's Fashion Dress", "Fashion", 899, 1599, 4.4],
-  ["Casual Denim Jacket", "Fashion", 1499, 2499, 4.5],
-  ["Premium T-Shirt", "Fashion", 499, 899, 4.2],
-  ["Stylish Winter Hoodie", "Fashion", 999, 1799, 4.6],
-  ["Beauty Care Kit", "Beauty", 699, 1199, 4.3],
-  ["Premium Face Serum", "Beauty", 499, 899, 4.1],
-  ["Modern Table Lamp", "Home", 799, 1399, 4.4],
-  ["Decorative Cushion Set", "Home", 599, 999, 4.2]
-];
-
-const products = rawProducts.map((p, i) => ({
-  id: i + 1,
-  name: p[0],
-  category: p[1],
-  price: p[2],
-  oldPrice: p[3],
-  rating: p[4],
-  reviews: 45 + i * 13,
-  description: `${p[0]} is designed for everyday comfort and style. Enjoy a modern look, carefully selected materials and excellent value. A great addition to your collection.`,
-  images: imageSets[p[1]].map(photo),
-  stock: 12 + i
-}));
 
 const categories = [
   "All", "Fashion", "Electronics", "Beauty",
-  "Home", "Footwear", "Accessories"
+  "Home", "Footwear", "Accessories", "Grocery"
 ];
 
 const money = (amount) =>
   "₹" + amount.toLocaleString("en-IN");
 
 function App() {
+  const [products, setProducts] = useState([]);
+  useEffect(() => {
+    const fetchProducts = async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select(`
+        id,
+        name,
+        description,
+        price,
+        compare_at_price,
+        stock,
+        image_url,
+        categories(name)
+      `)
+        .eq("is_active", true);
+
+      if (error) {
+        console.error("Products loading error:", error);
+        return;
+      }
+
+      const formattedProducts = (data || []).map((product) => {
+        const productCategory = product.categories?.name || "Other";
+
+        return {
+          id: product.id,
+          name: product.name,
+          category: productCategory,
+          price: Number(product.price),
+          oldPrice: Number(product.compare_at_price || product.price),
+          rating: 4.5,
+          reviews: 0,
+          description: product.description || "",
+          images: product.image_url
+            ? [product.image_url]
+            : imageSets[productCategory]?.map(photo) || [],
+          stock: product.stock || 0
+        };
+      });
+
+      setProducts(formattedProducts);
+    };
+
+    fetchProducts();
+  }, []);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("featured");
@@ -135,7 +153,7 @@ function App() {
     if (sort === "rating") result.sort((a, b) => b.rating - a.rating);
 
     return result;
-  }, [search, category, sort, showWishlist, wishlist]);
+  }, [products, search, category, sort, showWishlist, wishlist]);
 
   const addToCart = (product) => {
     setCart((old) => {
