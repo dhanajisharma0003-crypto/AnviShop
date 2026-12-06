@@ -362,6 +362,31 @@ function App() {
                 </motion.article>
               ))}
             </AnimatePresence>
+            {filteredProducts.length === 0 && (
+              <div className="empty-state">
+                <Heart size={40} />
+                <h3>
+                  {showWishlist
+                    ? "Your wishlist is empty"
+                    : "No products found"}
+                </h3>
+                <p>
+                  {showWishlist
+                    ? "Save your favourite products here."
+                    : "Try searching for something else."}
+                </p>
+                <button
+                  className="add-btn"
+                  onClick={() => {
+                    setShowWishlist(false);
+                    setCategory("All");
+                    setSearch("");
+                  }}
+                >
+                  Explore Products
+                </button>
+              </div>
+            )}
           </div>
 
           {filteredProducts.length === 0 && (
