@@ -135,6 +135,19 @@ function App() {
   useEffect(() => {
     localStorage.setItem("anviCart", JSON.stringify(cart));
   }, [cart]);
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setForgotMode(true);
+        setShowAuth(true);
+        setAuthMessage("Enter your new password.");
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
   const [selected, setSelected] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
   const [showCart, setShowCart] = useState(false);
@@ -144,10 +157,12 @@ function App() {
   const [authMode, setAuthMode] = useState("login");
   const [showPassword, setShowPassword] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
+  const [forgotMode, setForgotMode] = useState(false);
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((p) =>
@@ -204,19 +219,57 @@ function App() {
     setSelected(product);
     setActiveImage(0);
   };
+  const handleForgotPassword = async () => {
+    if (!authEmail.trim()) {
+      setAuthMessage("Please enter your email address first.");
+      return;
+    }
+
+    setAuthLoading(true);
+    setAuthMessage("");
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        authEmail.trim(),
+        {
+          redirectTo: window.location.origin,
+        }
+      );
+
+      if (error) throw error;
+
+      setAuthMessage("Password reset link sent! Please check your email.");
+    } catch (error) {
+      setAuthMessage(error.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthLoading(true);
     setAuthMessage("");
 
     try {
-      if (authMode === "signup") {
+      if (forgotMode) {
+        const { error } = await supabase.auth.updateUser({
+          password: authPassword,
+        });
+
+        if (error) throw error;
+
+        setAuthMessage("Password updated successfully! Please login.");
+        setForgotMode(false);
+        setAuthPassword("");
+        setAuthMode("login");
+      } else if (authMode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email: authEmail.trim(),
           password: authPassword,
           options: {
             data: {
               full_name: fullName.trim(),
+              phone: phoneNumber.trim(),
             },
           },
         });
@@ -246,7 +299,6 @@ function App() {
       setAuthLoading(false);
     }
   };
-
   return (
     <div className="app">
       <div className="announcement">
@@ -682,7 +734,21 @@ function App() {
                       />
                     </label>
                   )}
-
+                  {authMode === "signup" && (
+                    <label className="auth-field">
+                      <span>Mobile Number</span>
+                      <input
+                        type="tel"
+                        placeholder="Enter your mobile number"
+                        autoComplete="tel"
+                        value={phoneNumber}
+                        onChange={(e) => setPhoneNumber(e.target.value)}
+                        maxLength={10}
+                        pattern="[0-9]{10}"
+                        required
+                      />
+                    </label>
+                  )}
                   <label className="auth-field">
                     <span>Email Address</span>
                     <input
@@ -696,18 +762,19 @@ function App() {
                   </label>
 
                   <label className="auth-field">
-                    <span>Password</span>
+                    <span>{forgotMode ? "New Password" : "Password"}</span>
                     <div className="auth-password">
                       <input
                         type={showPassword ? "text" : "password"}
-                        placeholder="Enter your password"
-                        autoComplete={
-                          authMode === "login"
-                            ? "current-password"
-                            : "new-password"
+                        placeholder={
+                          forgotMode
+                            ? "Enter your new password"
+                            : "Enter your password"
                         }
+                        autoComplete="new-password"
                         value={authPassword}
                         onChange={(e) => setAuthPassword(e.target.value)}
+                        minLength={6}
                         required
                       />
                       <button
@@ -719,18 +786,25 @@ function App() {
                     </div>
                   </label>
 
-                  {authMode === "login" && (
-                    <div className="auth-forgot">
+                  {authMode === "login" && !forgotMode && (
+                    <button
+                      type="button"
+                      className="auth-forgot"
+                      onClick={handleForgotPassword}
+                      disabled={authLoading}
+                    >
                       Forgot password?
-                    </div>
+                    </button>
                   )}
 
                   <button className="auth-submit" type="submit" disabled={authLoading}>
                     {authLoading
                       ? "Please wait..."
-                      : authMode === "login"
-                        ? "Sign In"
-                        : "Create Account"}
+                      : forgotMode
+                        ? "Update Password"
+                        : authMode === "login"
+                          ? "Sign In"
+                          : "Create Account"}
                     <ArrowRight size={18} />
                   </button>
                 </form>
