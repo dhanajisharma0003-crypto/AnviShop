@@ -1412,3 +1412,193 @@ img {
     animation: none;
   }
 }
+
+/* Premium My Account Popup */
+.account-modal {
+  display: block !important;
+  width: min(480px, 92vw) !important;
+  max-width: 480px !important;
+  max-height: 85vh !important;
+  border-radius: 24px !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+
+.account-modal::-webkit-scrollbar {
+  width: 5px;
+}
+
+.account-modal::-webkit-scrollbar-thumb {
+  background: #a78bfa;
+  border-radius: 10px;
+}
+
+.account-modal .auth-form-area {
+  width: 100%;
+  padding: 42px 34px 34px;
+}
+
+.account-details {
+  display: grid;
+  gap: 14px;
+  margin: 28px 0;
+}
+
+.account-details>div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 16px 18px;
+  border: 1px solid rgba(120, 120, 120, 0.16);
+  border-radius: 15px;
+  background: rgba(128, 128, 128, 0.06);
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.account-details>div:hover {
+  transform: translateY(-3px);
+  border-color: #a78bfa;
+}
+
+.account-details span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  opacity: 0.65;
+  text-transform: uppercase;
+}
+
+.account-details strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.account-modal .auth-submit {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .account-modal .auth-form-area {
+    padding: 38px 22px 26px;
+  }
+}
+
+/* Premium Account Privacy Controls */
+
+.account-private-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px 18px;
+  border: 1px solid rgba(120, 120, 120, 0.16);
+  border-radius: 15px;
+  background: rgba(128, 128, 128, 0.06);
+  transition: all 0.25s ease;
+}
+
+.account-private-field:hover {
+  border-color: #a78bfa;
+  transform: translateY(-2px);
+}
+
+.account-private-field>span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  opacity: 0.65;
+  text-transform: uppercase;
+}
+
+.account-privacy-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.account-privacy-toggle strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.account-privacy-toggle svg {
+  flex-shrink: 0;
+  opacity: 0.7;
+  transition: transform 0.2s ease;
+}
+
+.account-privacy-toggle:hover svg {
+  transform: scale(1.15);
+}
+
+/* Premium Edit Profile Form */
+
+.account-edit-form {
+  display: grid;
+  gap: 13px;
+  margin: 22px 0;
+  padding: 22px;
+  border: 1px solid rgba(120, 120, 120, 0.2);
+  border-radius: 18px;
+  background: rgba(128, 128, 128, 0.06);
+  overflow: hidden;
+}
+
+.account-edit-form h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+
+.account-edit-form label {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.account-edit-form input {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid rgba(120, 120, 120, 0.25);
+  border-radius: 12px;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.account-edit-form input:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.12);
+}
+
+.account-edit-form .auth-submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.account-cancel-btn {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid rgba(120, 120, 120, 0.25);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-cancel-btn:hover {
+  border-color: #a78bfa;
+}

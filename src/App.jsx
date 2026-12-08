@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, ShoppingBag, UserRound, Menu, Heart, Truck,
   ShieldCheck, Headphones, Star, X, Plus, Minus,
-  Trash2, ArrowRight, SlidersHorizontal, ChevronRight
+  Trash2, ArrowRight, SlidersHorizontal, ChevronRight, Eye, EyeOff
 } from "lucide-react";
 import "./App.css";
 import { supabase } from "./supabase";
@@ -154,6 +154,15 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showWishlist, setShowWishlist] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
+  const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [showAccount, setShowAccount] = useState(false);
+  const [showEmail, setShowEmail] = useState(false);
+  const [showPhone, setShowPhone] = useState(false);
+  const [editProfile, setEditProfile] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [editFullName, setEditFullName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [authMode, setAuthMode] = useState("login");
   const [showPassword, setShowPassword] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
@@ -163,6 +172,51 @@ function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
   const [forgotMode, setForgotMode] = useState(false);
+  useEffect(() => {
+    const loadUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
+    };
+
+    loadUser();
+
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        setUser(session?.user || null);
+      });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setProfile(null);
+      return;
+    }
+
+    let active = true;
+
+    const loadProfile = async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("full_name, phone")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Profile loading error:", error);
+        return;
+      }
+
+      if (active) setProfile(data);
+    };
+
+    loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((p) =>
@@ -299,6 +353,59 @@ function App() {
       setAuthLoading(false);
     }
   };
+  const handleLogout = async () => {
+    setAuthLoading(true);
+
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) throw error;
+
+      setUser(null);
+      setProfile(null);
+      setShowAccount(false);
+      setAuthMessage("");
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+  const handleProfileUpdate = async (e) => {
+    e.preventDefault();
+
+    if (!user) return;
+
+    setProfileSaving(true);
+
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: editFullName.trim(),
+          phone: editPhone.trim(),
+        })
+        .eq("id", user.id)
+        .select("full_name, phone")
+        .single();
+
+      if (error) throw error;
+
+      await supabase.auth.updateUser({
+        data: {
+          full_name: editFullName.trim(),
+          phone: editPhone.trim(),
+        },
+      });
+
+      setProfile(data);
+      setEditProfile(false);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setProfileSaving(false);
+    }
+  };
   return (
     <div className="app">
       <div className="announcement">
@@ -327,7 +434,13 @@ function App() {
         <div className="header-actions">
           <button
             className="icon-action"
-            onClick={() => setShowAuth(true)}
+            onClick={() => {
+              if (user) {
+                setShowAccount(true);
+              } else {
+                setShowAuth(true);
+              }
+            }}
           >
             <UserRound />
             <span>Account</span>
@@ -484,6 +597,152 @@ function App() {
                   </div>
                 </motion.article>
               ))}
+              {showAccount && (
+                <motion.div
+                  className="auth-backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setShowAccount(false)}
+                >
+                  <motion.div
+                    className="auth-modal account-modal"
+                    initial={{ opacity: 0, scale: 0.85, y: 40 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      className="auth-close"
+                      onClick={() => setShowAccount(false)}
+                    >
+                      <X size={20} />
+                    </button>
+
+                    <div className="auth-form-area">
+                      <span className="auth-welcome">MY ANVISHOP ACCOUNT</span>
+
+                      <h2>Welcome, {profile?.full_name || user?.user_metadata?.full_name || "User"}!</h2>
+
+                      <p className="auth-subtitle">
+                        Your personal shopping space.
+                      </p>
+
+                      <button
+                        type="button"
+                        className="auth-submit"
+                        onClick={() => {
+                          setEditFullName(profile?.full_name || user?.user_metadata?.full_name || "");
+                          setEditPhone(profile?.phone || user?.user_metadata?.phone || "");
+                          setEditProfile(true);
+                        }}
+                      >
+                        Edit Profile
+                        <ArrowRight size={18} />
+                      </button>
+                      <div className="account-details">
+                        <div>
+                          <span>Full Name</span>
+                          <strong>{profile?.full_name || "Not available"}</strong>
+                        </div>
+
+                        <div className="account-private-field">
+                          <span>Email Address</span>
+                          <button
+                            type="button"
+                            className="account-privacy-toggle"
+                            onClick={() => setShowEmail(!showEmail)}
+                          >
+                            <strong>
+                              {!user?.email
+                                ? "Not available"
+                                : showEmail
+                                  ? user.email
+                                  : user.email.replace(/^(.{2})[^@]*/, "$1••••")}
+                            </strong>
+                            {showEmail ? <EyeOff size={19} /> : <Eye size={19} />}
+                          </button>
+                        </div>
+
+                        <div className="account-private-field">
+                          <span>Mobile Number</span>
+                          <button
+                            type="button"
+                            className="account-privacy-toggle"
+                            onClick={() => setShowPhone(!showPhone)}
+                          >
+                            <strong>
+                              {!profile?.phone
+                                ? "Not available"
+                                : showPhone
+                                  ? profile.phone
+                                  : `••••••${profile.phone.slice(-4)}`}
+                            </strong>
+                            {showPhone ? <EyeOff size={19} /> : <Eye size={19} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <AnimatePresence>
+                        {editProfile && (
+                          <motion.form
+                            className="account-edit-form"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            onSubmit={handleProfileUpdate}
+                          >
+                            <h3>Edit Your Profile</h3>
+
+                            <label>Full Name</label>
+                            <input
+                              type="text"
+                              value={editFullName}
+                              onChange={(e) => setEditFullName(e.target.value)}
+                              placeholder="Enter your full name"
+                              required
+                            />
+
+                            <label>Mobile Number</label>
+                            <input
+                              type="tel"
+                              value={editPhone}
+                              onChange={(e) => setEditPhone(e.target.value)}
+                              placeholder="Enter mobile number"
+                              maxLength={15}
+                            />
+
+                            <button
+                              type="submit"
+                              className="auth-submit"
+                              disabled={profileSaving}
+                            >
+                              {profileSaving ? "Saving..." : "Save Changes"}
+                            </button>
+
+                            <button
+                              type="button"
+                              className="account-cancel-btn"
+                              onClick={() => setEditProfile(false)}
+                            >
+                              Cancel
+                            </button>
+                          </motion.form>
+                        )}
+                      </AnimatePresence>
+                      <button
+                        className="auth-submit"
+                        onClick={handleLogout}
+                        disabled={authLoading}
+                      >
+                        {authLoading ? "Please wait..." : "Logout"}
+                        <ArrowRight size={18} />
+                      </button>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              )}
             </AnimatePresence>
             {filteredProducts.length === 0 && (
               <div className="empty-state">
