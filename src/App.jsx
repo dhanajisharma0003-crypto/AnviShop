@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { getAllStates, getDistricts } from "india-state-district";
 import {
   Search, ShoppingBag, UserRound, Menu, Heart, Truck,
   ShieldCheck, Headphones, Star, X, Plus, Minus,
@@ -157,6 +158,38 @@ function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [showAccount, setShowAccount] = useState(false);
+  const [showOrders, setShowOrders] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState("");
+  const [showAddresses, setShowAddresses] = useState(false);
+  const [addresses, setAddresses] = useState([]);
+  const [addressesLoading, setAddressesLoading] = useState(false);
+  const [addressesError, setAddressesError] = useState("");
+  const [addressSaving, setAddressSaving] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(null);
+
+  const [addressForm, setAddressForm] = useState({
+    full_name: "",
+    phone: "",
+    address_line1: "",
+    address_line2: "",
+    city: "",
+    state: "",
+    district: "",
+    postal_code: "",
+    country: "India",
+    is_default: false
+  });
+  const indiaStates = getAllStates();
+
+  const selectedStateCode =
+    indiaStates.find((state) => state.name === addressForm.state)?.code || "";
+
+  const availableDistricts = selectedStateCode
+    ? getDistricts(selectedStateCode)
+    : [];
+
   const [showEmail, setShowEmail] = useState(false);
   const [showPhone, setShowPhone] = useState(false);
   const [editProfile, setEditProfile] = useState(false);
@@ -174,6 +207,16 @@ function App() {
   const [forgotMode, setForgotMode] = useState(false);
   useEffect(() => {
     const loadUser = async () => {
+      useEffect(() => {
+        if (showOrders && user) {
+          fetchOrders();
+        }
+      }, [showOrders, user]);
+      useEffect(() => {
+        if (showAddresses && user) {
+          fetchAddresses();
+        }
+      }, [showAddresses, user]);
       const { data: { user } } = await supabase.auth.getUser();
       setUser(user);
     };
@@ -405,6 +448,160 @@ function App() {
     } finally {
       setProfileSaving(false);
     }
+  };
+  const fetchOrders = async () => {
+    if (!user) return;
+
+    setOrdersLoading(true);
+    setOrdersError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("orders")
+        .select(`
+        id,
+        order_number,
+        status,
+        subtotal,
+        shipping_fee,
+        discount,
+        total,
+        payment_method,
+        payment_status,
+        shipping_address,
+        created_at,
+        order_items (
+          id,
+          product_name,
+          unit_price,
+          line_total
+        )
+      `)
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setOrders(data || []);
+    } catch (error) {
+      setOrdersError(error.message);
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+  const fetchAddresses = async () => {
+    if (!user) return;
+
+    setAddressesLoading(true);
+    setAddressesError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("addresses")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("is_default", { ascending: false })
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setAddresses(data || []);
+    } catch (error) {
+      setAddressesError(error.message);
+    } finally {
+      setAddressesLoading(false);
+    }
+  };
+  const handleAddressSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!user) return;
+
+    setAddressSaving(true);
+    setAddressesError("");
+
+    try {
+      if (addressForm.is_default) {
+        const { error: defaultError } = await supabase
+          .from("addresses")
+          .update({ is_default: false })
+          .eq("user_id", user.id);
+
+        if (defaultError) throw defaultError;
+      }
+
+      let result;
+
+      if (editingAddress) {
+        result = await supabase
+          .from("addresses")
+          .update(addressForm)
+          .eq("id", editingAddress)
+          .eq("user_id", user.id);
+      } else {
+        result = await supabase
+          .from("addresses")
+          .insert({
+            ...addressForm,
+            user_id: user.id
+          });
+      }
+
+      if (result.error) throw result.error;
+
+      setEditingAddress(null);
+
+      setAddressForm({
+        full_name: "",
+        phone: "",
+        address_line1: "",
+        address_line2: "",
+        city: "",
+        state: "",
+        district: "",
+
+        postal_code: "",
+        country: "India",
+        is_default: false
+      });
+
+      await fetchAddresses();
+    } catch (error) {
+      setAddressesError(error.message);
+    } finally {
+      setAddressSaving(false);
+    }
+  };
+  const startEditAddress = (address) => {
+    setEditingAddress(address.id);
+
+    setAddressForm({
+      full_name: address.full_name || "",
+      phone: address.phone || "",
+      address_line1: address.address_line1 || "",
+      address_line2: address.address_line2 || "",
+      city: address.city || "",
+      state: address.state || "",
+      district: address.district || "",
+      postal_code: address.postal_code || "",
+      country: address.country || "India",
+      is_default: address.is_default || false
+    });
+  };
+
+  const deleteAddress = async (addressId) => {
+    const { error } = await supabase
+      .from("addresses")
+      .delete()
+      .eq("id", addressId)
+      .eq("user_id", user.id);
+
+    if (error) {
+      setAddressesError(error.message);
+      return;
+    }
+
+    await fetchAddresses();
   };
   return (
     <div className="app">
@@ -641,6 +838,30 @@ function App() {
                         Edit Profile
                         <ArrowRight size={18} />
                       </button>
+                      <button
+                        type="button"
+                        className="auth-submit"
+                        onClick={() => {
+                          setShowAccount(false);
+                          setShowOrders(true);
+                        }}
+                      >
+                        <ShoppingBag size={18} />
+                        My Orders
+                        <ArrowRight size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        className="auth-submit"
+                        onClick={() => {
+                          setShowAccount(false);
+                          setShowAddresses(true);
+                        }}
+                      >
+                        <Truck size={18} />
+                        My Addresses
+                        <ArrowRight size={18} />
+                      </button>
                       <div className="account-details">
                         <div>
                           <span>Full Name</span>
@@ -730,6 +951,89 @@ function App() {
                             </button>
                           </motion.form>
                         )}
+                        {showOrders && (
+                          <motion.div
+                            className="auth-backdrop"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setShowOrders(false)}
+                          >
+                            <motion.div
+                              className="auth-modal orders-modal"
+                              initial={{ opacity: 0, scale: 0.9, y: 30 }}
+                              animate={{ opacity: 1, scale: 1, y: 0 }}
+                              exit={{ opacity: 0, scale: 0.9 }}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                className="auth-close"
+                                onClick={() => setShowOrders(false)}
+                              >
+                                <X size={20} />
+                              </button>
+
+                              <div className="auth-form-area">
+                                <span className="auth-welcome">ANVISHOP SHOPPING</span>
+                                <h2>My Orders</h2>
+                                <p className="auth-subtitle">
+                                  Track and manage your purchases.
+                                </p>
+
+                                {ordersLoading ? (
+                                  <p>Loading your orders...</p>
+                                ) : ordersError ? (
+                                  <p>{ordersError}</p>
+                                ) : orders.length === 0 ? (
+                                  <div className="empty-state">
+                                    <ShoppingBag size={40} />
+                                    <h3>No orders yet</h3>
+                                    <p>Your orders will appear here after checkout.</p>
+                                  </div>
+                                ) : (
+                                  <div className="orders-list">
+                                    {orders.map((order) => (
+                                      <div className="order-card" key={order.id}>
+                                        <div className="order-card-heading">
+                                          <strong>#{order.order_number}</strong>
+                                          <span>{order.status}</span>
+                                        </div>
+
+                                        <p>
+                                          {new Date(order.created_at).toLocaleDateString("en-IN")}
+                                        </p>
+
+                                        <div className="order-products">
+                                          {order.order_items?.map((item) => (
+                                            <div key={item.id} className="order-product">
+                                              <span>{item.product_name}</span>
+                                              <strong>{money(item.line_total)}</strong>
+                                            </div>
+                                          ))}
+                                        </div>
+
+                                        <div className="order-card-footer">
+                                          <span>{order.payment_method} · {order.payment_status}</span>
+                                          <strong>{money(order.total)}</strong>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                <button
+                                  className="account-cancel-btn"
+                                  onClick={() => {
+                                    setShowOrders(false);
+                                    setShowAccount(true);
+                                  }}
+                                >
+                                  Back to My Account
+                                </button>
+                              </div>
+                            </motion.div>
+                          </motion.div>
+                        )}
                       </AnimatePresence>
                       <button
                         className="auth-submit"
@@ -738,6 +1042,245 @@ function App() {
                       >
                         {authLoading ? "Please wait..." : "Logout"}
                         <ArrowRight size={18} />
+                      </button>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              )}
+              {showAddresses && (
+                <motion.div
+                  className="auth-backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setShowAddresses(false)}
+                >
+                  <motion.div
+                    className="auth-modal orders-modal"
+                    initial={{ opacity: 0, scale: 0.9, y: 30 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      className="auth-close"
+                      onClick={() => setShowAddresses(false)}
+                    >
+                      <X size={20} />
+                    </button>
+
+                    <div className="auth-form-area">
+                      <span className="auth-welcome">ANVISHOP DELIVERY</span>
+                      <h2>My Addresses</h2>
+                      <p className="auth-subtitle">
+                        Manage your delivery addresses.
+                      </p>
+
+                      {addressesError && <p>{addressesError}</p>}
+
+                      <form onSubmit={handleAddressSubmit} className="address-form">
+                        <h3>{editingAddress ? "Edit Address" : "Add New Address"}</h3>
+
+                        <input
+                          placeholder="Full Name"
+                          value={addressForm.full_name}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            full_name: e.target.value
+                          })}
+                          required
+                        />
+
+                        <input
+                          placeholder="Phone Number"
+                          type="tel"
+                          value={addressForm.phone}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            phone: e.target.value
+                          })}
+                          required
+                        />
+
+                        <input
+                          placeholder="Address Line 1"
+                          value={addressForm.address_line1}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            address_line1: e.target.value
+                          })}
+                          required
+                        />
+
+                        <input
+                          placeholder="Address Line 2 (Optional)"
+                          value={addressForm.address_line2}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            address_line2: e.target.value
+                          })}
+                        />
+
+                        <select
+                          value={addressForm.state}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            state: e.target.value,
+                            district: ""
+                          })}
+                          required
+                        >
+                          <option value="">Select State</option>
+                          {indiaStates.map((state) => (
+                            <option key={state.code} value={state.name}>
+                              {state.name}
+                            </option>
+                          ))}
+                        </select>
+
+                        <select
+                          value={addressForm.district}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            district: e.target.value
+                          })}
+                          required
+                          disabled={!addressForm.state}
+                        >
+                          <option value="">Select District</option>
+                          {availableDistricts.map((district) => (
+                            <option key={district} value={district}>
+                              {district}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={addressForm.state}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            state: e.target.value,
+                            district: ""
+                          })}
+                          required
+                        >
+                          <option value="">Select State</option>
+                          {indiaStates.map((state) => (
+                            <option key={state.code} value={state.name}>
+                              {state.name}
+                            </option>
+                          ))}
+                        </select>
+
+                        <input
+                          placeholder="Postal Code"
+                          value={addressForm.postal_code}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            postal_code: e.target.value
+                          })}
+                          required
+                        />
+
+                        <input
+                          placeholder="Country"
+                          value={addressForm.country}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            country: e.target.value
+                          })}
+                          required
+                        />
+
+                        <label className="address-default">
+                          <input
+                            type="checkbox"
+                            checked={addressForm.is_default}
+                            onChange={(e) => setAddressForm({
+                              ...addressForm,
+                              is_default: e.target.checked
+                            })}
+                          />
+                          Set as default address
+                        </label>
+
+                        <button
+                          type="submit"
+                          className="auth-submit"
+                          disabled={addressSaving}
+                        >
+                          {addressSaving ? "Saving..." : editingAddress ? "Update Address" : "Save Address"}
+                        </button>
+
+                        {editingAddress && (
+                          <button
+                            type="button"
+                            className="account-cancel-btn"
+                            onClick={() => {
+                              setEditingAddress(null);
+                              setAddressForm({
+                                full_name: "",
+                                phone: "",
+                                address_line1: "",
+                                address_line2: "",
+                                city: "",
+                                state: "",
+                                district: "",
+                                postal_code: "",
+                                country: "India",
+                                is_default: false
+                              });
+                            }}
+                          >
+                            Cancel Editing
+                          </button>
+                        )}
+                      </form>
+
+                      <div className="saved-addresses">
+                        <h3>Saved Addresses</h3>
+
+                        {addressesLoading ? (
+                          <p>Loading addresses...</p>
+                        ) : addresses.length === 0 ? (
+                          <p>No saved addresses yet.</p>
+                        ) : (
+                          addresses.map((address) => (
+                            <div className="order-card" key={address.id}>
+                              <div className="order-card-heading">
+                                <strong>{address.full_name}</strong>
+                                {address.is_default && <span>Default</span>}
+                              </div>
+
+                              <p>
+                                {address.phone}<br />
+                                {address.address_line1}<br />
+                                {address.address_line2}<br />
+                                {address.city}, {address.district}<br />
+                                {address.state} - {address.postal_code}<br />
+                                {address.country}
+                              </p>
+
+                              <div className="address-actions">
+                                <button type="button" onClick={() => startEditAddress(address)}>
+                                  Edit
+                                </button>
+                                <button type="button" onClick={() => deleteAddress(address.id)}>
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+
+                      <button
+                        className="account-cancel-btn"
+                        onClick={() => {
+                          setShowAddresses(false);
+                          setShowAccount(true);
+                        }}
+                      >
+                        Back to My Account
                       </button>
                     </div>
                   </motion.div>

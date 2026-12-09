@@ -1602,3 +1602,218 @@ img {
 .account-cancel-btn:hover {
   border-color: #a78bfa;
 }
+
+/* Premium My Orders Popup */
+.orders-modal {
+  display: block !important;
+  width: min(620px, 94vw) !important;
+  max-width: 620px !important;
+  max-height: 85vh !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  border-radius: 24px !important;
+}
+
+.orders-modal .auth-form-area {
+  width: 100%;
+  padding: 42px 34px 30px;
+}
+
+.orders-list {
+  display: grid;
+  gap: 16px;
+  margin: 26px 0;
+}
+
+.order-card {
+  padding: 18px;
+  border: 1px solid rgba(120, 120, 120, 0.18);
+  border-radius: 16px;
+  background: rgba(128, 128, 128, 0.06);
+}
+
+.order-card-heading,
+.order-card-footer,
+.order-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-card-heading strong {
+  font-size: 15px;
+}
+
+.order-card-heading span {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: rgba(167, 139, 250, 0.14);
+  color: #a78bfa;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.order-card>p {
+  margin: 10px 0 16px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.order-products {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid rgba(120, 120, 120, 0.15);
+  border-bottom: 1px solid rgba(120, 120, 120, 0.15);
+}
+
+.order-product {
+  font-size: 13px;
+}
+
+.order-card-footer {
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.order-card-footer>span {
+  opacity: 0.7;
+  text-transform: capitalize;
+}
+
+.order-card-footer strong {
+  font-size: 16px;
+}
+
+.orders-modal .account-cancel-btn {
+  margin-top: 8px;
+}
+
+.orders-modal::-webkit-scrollbar {
+  width: 5px;
+}
+
+.orders-modal::-webkit-scrollbar-thumb {
+  background: #a78bfa;
+  border-radius: 10px;
+}
+
+@media (max-width: 480px) {
+  .orders-modal .auth-form-area {
+    padding: 38px 20px 26px;
+  }
+
+  .order-card {
+    padding: 15px;
+  }
+}
+
+/* Premium Address Management */
+.address-form,
+.saved-addresses {
+  display: grid;
+  gap: 13px;
+  margin-top: 24px;
+}
+
+.address-form h3,
+.saved-addresses h3 {
+  font-size: 17px;
+  margin: 8px 0;
+}
+
+.address-form>input {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.address-form>input:focus {
+  border-color: #a78bfa;
+}
+
+.address-default {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.address-default input {
+  accent-color: #8b5cf6;
+  width: 17px;
+  height: 17px;
+}
+
+.saved-addresses {
+  margin: 30px 0;
+}
+
+.address-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.address-actions button {
+  padding: 9px 16px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.address-actions button:hover {
+  border-color: #a78bfa;
+  color: #a78bfa;
+}
+
+.address-form .auth-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.orders-modal .address-form {
+  margin-top: 25px;
+}
+
+@media (max-width: 480px) {
+  .address-form>input {
+    padding: 12px;
+  }
+}
+
+.address-form>select {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 12px;
+  background: var(--card-bg, #fff);
+  color: inherit;
+  font: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.address-form>select:focus {
+  border-color: #a78bfa;
+}
+
+.address-form>select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.address-form>select option {
+  color: #222;
+  background: #fff;
+}
