@@ -152,6 +152,10 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
   const [showCart, setShowCart] = useState(false);
+  const [showCheckout, setShowCheckout] = useState(false);
+  const [selectedAddressId, setSelectedAddressId] = useState("");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showWishlist, setShowWishlist] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
@@ -217,6 +221,11 @@ function App() {
           fetchAddresses();
         }
       }, [showAddresses, user]);
+      useEffect(() => {
+        if (showCheckout && user) {
+          fetchAddresses();
+        }
+      }, [showCheckout, user]);
       const { data: { user } } = await supabase.auth.getUser();
       setUser(user);
     };
@@ -505,11 +514,70 @@ function App() {
 
       if (error) throw error;
 
-      setAddresses(data || []);
+      const loadedAddresses = data || [];
+
+      setAddresses(loadedAddresses);
+
+      if (!selectedAddressId && loadedAddresses.length > 0) {
+        const defaultAddress =
+          loadedAddresses.find((address) => address.is_default) ||
+          loadedAddresses[0];
+
+        setSelectedAddressId(defaultAddress.id);
+      }
     } catch (error) {
       setAddressesError(error.message);
     } finally {
       setAddressesLoading(false);
+    }
+  };
+  const handlePlaceOrder = async () => {
+    if (!user) {
+      setCheckoutError("Please login first.");
+      return;
+    }
+
+    if (!selectedAddressId) {
+      setCheckoutError("Please select a delivery address.");
+      return;
+    }
+
+    if (!cart.length) {
+      setCheckoutError("Your cart is empty.");
+      return;
+    }
+
+    setCheckoutLoading(true);
+    setCheckoutError("");
+
+    try {
+      const orderItems = cart.map((item) => ({
+        id: item.id,
+        quantity: Number(item.quantity)
+      }));
+
+      const { data, error } = await supabase.rpc(
+        "create_cod_order",
+        {
+          p_address_id: selectedAddressId,
+          p_items: orderItems
+        }
+      );
+
+      if (error) throw error;
+
+      setShowCheckout(false);
+      setShowCart(false);
+
+      alert("Order placed successfully! Order ID: " + data);
+
+      setShowOrders(true);
+      await fetchOrders();
+
+    } catch (error) {
+      setCheckoutError(error.message);
+    } finally {
+      setCheckoutLoading(false);
     }
   };
   const handleAddressSubmit = async (e) => {
@@ -567,7 +635,9 @@ function App() {
 
       await fetchAddresses();
     } catch (error) {
+      console.error("Address saving error:", error);
       setAddressesError(error.message);
+      alert("Address Error: " + error.message);
     } finally {
       setAddressSaving(false);
     }
@@ -854,8 +924,7 @@ function App() {
                         type="button"
                         className="auth-submit"
                         onClick={() => {
-                          setShowAccount(false);
-                          setShowAddresses(true);
+                          setShowOrders(true);
                         }}
                       >
                         <Truck size={18} />
@@ -1428,10 +1497,146 @@ function App() {
                   <div className="cart-total">
                     <div><span>Subtotal</span><b>{money(cartTotal)}</b></div>
                     <p>Delivery and taxes will be calculated at checkout.</p>
-                    <button className="primary-btn" onClick={() => alert("Checkout will be connected after backend and payment setup.")}>Continue to Checkout <ArrowRight size={17} /></button>
+                    <button
+                      className="primary-btn"
+                      onClick={async () => {
+                        if (!user) {
+                          setShowCart(false);
+                          setAuthMode("login");
+                          setShowAuth(true);
+                          return;
+                        }
+
+                        setCheckoutError("");
+                        setSelectedAddressId("");
+                        setShowCart(false);
+                        await fetchAddresses();
+                        setShowCheckout(true);
+                      }}
+                    >
+                      Continue to Checkout <ArrowRight size={17} />
+                    </button>
                   </div>
                 </>
               )}
+            </motion.div>
+          </motion.div>
+        )}
+        {showCheckout && (
+          <motion.div
+            className="checkout-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="checkout-panel"
+              initial={{ y: 30, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 30, opacity: 0 }}
+            >
+              <div className="checkout-header">
+                <h2>Checkout</h2>
+                <button onClick={() => setShowCheckout(false)}>
+                  <X size={22} />
+                </button>
+              </div>
+
+              <h3>Delivery Address</h3>
+
+              {addressesLoading ? (
+                <p>Loading addresses...</p>
+              ) : addresses.length > 0 ? (
+                <div className="checkout-addresses">
+                  {addresses.map((address) => (
+                    <label
+                      key={address.id}
+                      className="checkout-address-card"
+                    >
+                      <input
+                        type="radio"
+                        name="checkoutAddress"
+                        value={address.id}
+                        checked={selectedAddressId === address.id}
+                        onChange={() => setSelectedAddressId(address.id)}
+                      />
+
+                      <div>
+                        <strong>{address.full_name}</strong>
+                        <p>{address.phone}</p>
+                        <p>
+                          {address.address_line1},
+                          {address.address_line2}
+                        </p>
+                        <p>
+                          {address.city}, {address.district},
+                          {address.state} - {address.postal_code}
+                        </p>
+                        {address.is_default && <small>Default Address</small>}
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p>No saved address found. Please add a delivery address.</p>
+              )}
+
+              <button
+                className="secondary-btn"
+                onClick={() => {
+                  setShowCheckout(false);
+                  setShowAddresses(true);
+                }}
+              >
+                + Add / Manage Address
+              </button>
+
+              <h3>Order Summary</h3>
+
+              <div className="checkout-summary">
+                {cart.map((item) => (
+                  <div key={item.id} className="checkout-summary-row">
+                    <span>{item.name} × {item.quantity}</span>
+                    <strong>
+                      ₹{(Number(item.price) * Number(item.quantity)).toLocaleString("en-IN")}
+                    </strong>
+                  </div>
+                ))}
+
+                <div className="checkout-total">
+                  <strong>Total Amount</strong>
+                  <strong>
+                    ₹{cart.reduce(
+                      (total, item) =>
+                        total + Number(item.price) * Number(item.quantity),
+                      0
+                    ).toLocaleString("en-IN")}
+                  </strong>
+                </div>
+              </div>
+
+              <h3>Payment Method</h3>
+              <div className="checkout-payment">
+                <strong>Cash on Delivery (COD)</strong>
+                <p>Pay when your order is delivered.</p>
+              </div>
+
+              {checkoutError && (
+                <p className="checkout-error">{checkoutError}</p>
+              )}
+
+              <button
+                className="primary-btn"
+                onClick={handlePlaceOrder}
+                disabled={
+                  checkoutLoading ||
+                  !selectedAddressId ||
+                  cart.length === 0
+                }
+              >
+                {checkoutLoading ? "Placing Order..." : "Place Order"}
+                {!checkoutLoading && <ArrowRight size={17} />}
+              </button>
             </motion.div>
           </motion.div>
         )}

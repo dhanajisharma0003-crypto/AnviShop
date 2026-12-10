@@ -781,12 +781,25 @@ img {
 }
 
 .quantity button {
-  border: 1px solid #ddd;
-  background: white;
-  width: 27px;
-  height: 27px;
-  display: grid;
-  place-items: center;
+  border: 1px solid #ccc;
+  background: #fff;
+  color: #222;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.quantity button svg {
+  width: 17px;
+  height: 17px;
+  stroke: #222;
+  stroke-width: 2.5;
+  display: block;
 }
 
 .quantity .remove-item {
@@ -1816,4 +1829,171 @@ img {
 .address-form>select option {
   color: #222;
   background: #fff;
+}
+
+/* ===== ANVISHOP CHECKOUT ===== */
+
+.checkout-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(10, 15, 25, 0.65);
+  backdrop-filter: blur(5px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.checkout-panel {
+  width: 100%;
+  max-width: 650px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--card-bg, #fff);
+  color: var(--text-color, #222);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.25);
+}
+
+.checkout-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.checkout-header h2 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.checkout-header button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 8px;
+}
+
+.checkout-panel h3 {
+  font-size: 17px;
+  margin: 24px 0 14px;
+}
+
+.checkout-addresses {
+  display: grid;
+  gap: 12px;
+}
+
+.checkout-address-card {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #dedede;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.checkout-address-card:has(input:checked) {
+  border-color: #2874f0;
+  background: rgba(40, 116, 240, 0.06);
+}
+
+.checkout-address-card input {
+  accent-color: #2874f0;
+  margin-top: 4px;
+}
+
+.checkout-address-card p {
+  margin: 5px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.checkout-address-card small {
+  color: #2874f0;
+  font-weight: 600;
+}
+
+.checkout-panel .secondary-btn {
+  margin-top: 12px;
+  padding: 11px 16px;
+  border: 1px solid #2874f0;
+  border-radius: 9px;
+  color: #2874f0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.checkout-summary {
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.checkout-summary-row,
+.checkout-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+
+.checkout-total {
+  border-top: 1px solid #e5e5e5;
+  margin-top: 8px;
+  padding-top: 16px;
+  font-size: 17px;
+}
+
+.checkout-payment {
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.checkout-payment p {
+  margin: 7px 0 0;
+  font-size: 13px;
+}
+
+.checkout-error {
+  color: #d93025;
+  font-size: 14px;
+  margin: 15px 0;
+}
+
+.checkout-panel>.primary-btn {
+  width: 100%;
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.checkout-panel>.primary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .checkout-backdrop {
+    padding: 10px;
+    align-items: flex-start;
+  }
+
+  .checkout-panel {
+    padding: 20px 16px;
+    margin: auto 0;
+    max-height: 95vh;
+    border-radius: 16px;
+  }
+
+  .checkout-header h2 {
+    font-size: 22px;
+  }
 }
