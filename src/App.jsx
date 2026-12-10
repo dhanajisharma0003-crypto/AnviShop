@@ -1206,7 +1206,15 @@ function App() {
                             </option>
                           ))}
                         </select>
-
+                        <input
+                          placeholder="City"
+                          value={addressForm.city}
+                          onChange={(e) => setAddressForm({
+                            ...addressForm,
+                            city: e.target.value
+                          })}
+                          required
+                        />
                         <select
                           value={addressForm.district}
                           onChange={(e) => setAddressForm({
@@ -1220,22 +1228,6 @@ function App() {
                           {availableDistricts.map((district) => (
                             <option key={district} value={district}>
                               {district}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          value={addressForm.state}
-                          onChange={(e) => setAddressForm({
-                            ...addressForm,
-                            state: e.target.value,
-                            district: ""
-                          })}
-                          required
-                        >
-                          <option value="">Select State</option>
-                          {indiaStates.map((state) => (
-                            <option key={state.code} value={state.name}>
-                              {state.name}
                             </option>
                           ))}
                         </select>
